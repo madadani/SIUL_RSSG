@@ -1,0 +1,498 @@
+openapi: 3.0.3
+info:
+  title: SIUL PBJ API
+  version: 1.0.0
+  description: API Documentation for Sistem Informasi Usulan Layanan Pengadaan Barang dan Jasa
+servers:
+  - url: /api/v1
+    description: Base API URL
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Operation success"
+        data:
+          type: object
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: "Validation Failed"
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+paths:
+  # =========================================================
+  # PUBLIC ENDPOINTS
+  # =========================================================
+  /usulan:
+    post:
+      summary: Submit Form Usulan Baru
+      tags: [Public]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nama_usulan, kategori_belanja_id, tingkat_kepentingan]
+              properties:
+                nama_usulan: { type: string }
+                kategori_belanja_id: { type: integer }
+                tingkat_kepentingan: { type: string, enum: [Sangat Penting, Penting, Biasa] }
+                keterangan: { type: string }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+
+  /usulan/{nomor_tiket}:
+    get:
+      summary: Cek status usulan by nomor tiket
+      tags: [Public]
+      parameters:
+        - in: path
+          name: nomor_tiket
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+
+  /kategori-belanja:
+    get:
+      summary: List kategori belanja untuk dropdown
+      tags: [Public]
+      responses:
+        '200':
+          description: OK
+
+  /master-barang:
+    get:
+      summary: List barang/jasa untuk autocomplete
+      tags: [Public]
+      responses:
+        '200':
+          description: OK
+
+  # =========================================================
+  # AUTH ENDPOINTS
+  # =========================================================
+  /auth/login:
+    post:
+      summary: Login
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: OK
+
+  /auth/logout:
+    post:
+      summary: Logout
+      tags: [Auth]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+
+  /auth/me:
+    get:
+      summary: Get Profile
+      tags: [Auth]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+
+  # =========================================================
+  # PEP ENDPOINTS
+  # =========================================================
+  /pep/usulan:
+    get:
+      summary: List semua usulan masuk
+      tags: [PEP]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string }
+        - in: query
+          name: kategori_id
+          schema: { type: integer }
+      responses:
+        '200':
+          description: OK
+
+  /pep/usulan/{id}:
+    get:
+      summary: Detail usulan
+      tags: [PEP]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: OK
+
+  /pep/usulan/{id}/disposisi:
+    post:
+      summary: Disposisi ke PPTK
+      tags: [PEP]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pptk_user_id]
+              properties:
+                pptk_user_id: { type: integer }
+                catatan: { type: string }
+      responses:
+        '200':
+          description: OK
+
+  /pep/usulan/{id}/anggaran:
+    put:
+      summary: Ubah/geser anggaran jika usulan di-return
+      tags: [PEP]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tindakan]
+              properties:
+                tindakan: { type: string, enum: [GESER_TAHUN_DEPAN, UBAH_ANGGARAN] }
+                catatan: { type: string }
+      responses:
+        '200':
+          description: OK
+
+  /pep/master/users/{id}/kewenangan:
+    put:
+      summary: Edit pembagian tugas/kategori user
+      tags: [PEP]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kategori_ids]
+              properties:
+                kategori_ids: 
+                  type: array
+                  items:
+                    type: integer
+      responses:
+        '200':
+          description: OK
+
+  # =========================================================
+  # PPTK ENDPOINTS
+  # =========================================================
+  /pptk/usulan:
+    get:
+      summary: List usulan didisposisi ke PPTK
+      tags: [PPTK]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+
+  /pptk/usulan/{id}:
+    get:
+      summary: Detail usulan + sisa anggaran
+      tags: [PPTK]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: OK
+
+  /pptk/usulan/{id}/disposisi:
+    post:
+      summary: Disposisi ke PPKOM
+      tags: [PPTK]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                catatan: { type: string }
+      responses:
+        '200':
+          description: OK
+
+  /pptk/usulan/{id}/return:
+    post:
+      summary: Return usulan dari web publik kembali ke PEP
+      tags: [PPTK]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [alasan_return]
+              properties:
+                alasan_return: { type: string }
+      responses:
+        '200':
+          description: OK
+
+  /pptk/anggaran:
+    get:
+      summary: Lihat sisa anggaran per kategori yang diampu
+      tags: [PPTK]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+
+  /pptk/usulan/{id}/detail-item:
+    post:
+      summary: Tambah item (di luar form publik)
+      tags: [PPTK]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [barang_id, qty, harga]
+              properties:
+                barang_id: { type: integer }
+                qty: { type: integer }
+                harga: { type: number }
+      responses:
+        '201':
+          description: Created
+
+  # =========================================================
+  # PPKOM ENDPOINTS
+  # =========================================================
+  /ppkom/usulan:
+    get:
+      summary: List usulan didisposisi ke PPKOM
+      tags: [PPKOM]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+
+  /ppkom/usulan/{id}/setujui:
+    post:
+      summary: Setujui usulan dan teruskan ke PP
+      tags: [PPKOM]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: OK
+
+  /ppkom/usulan/{id}/tolak:
+    post:
+      summary: Tolak usulan kembali ke PEP
+      tags: [PPKOM]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [alasan_tolak]
+              properties:
+                alasan_tolak: { type: string }
+      responses:
+        '200':
+          description: OK
+
+  # =========================================================
+  # PP ENDPOINTS
+  # =========================================================
+  /pp/usulan:
+    get:
+      summary: List usulan disetujui (diterima PP)
+      tags: [PP]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+
+  /pp/usulan/{id}/realisasi:
+    post:
+      summary: Input realisasi
+      tags: [PP]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [vendor_nama, harga_realisasi]
+              properties:
+                vendor_nama: { type: string }
+                harga_realisasi: { type: number }
+                nomor_kontrak: { type: string }
+      responses:
+        '200':
+          description: OK
+
+  /pp/barang-sendiri:
+    post:
+      summary: PP input pengadaan langsung tanpa form
+      tags: [PP]
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Created
+
+  /pp/anggaran/geser:
+    post:
+      summary: Geser/ubah anggaran (LIFO format)
+      tags: [PP]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kategori_id, nominal_geser, keterangan]
+              properties:
+                kategori_id: { type: integer }
+                nominal_geser: { type: number }
+                keterangan: { type: string }
+      responses:
+        '200':
+          description: OK
+
+  /pp/anggaran/history:
+    get:
+      summary: History pergeseran anggaran LIFO
+      tags: [PP]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK

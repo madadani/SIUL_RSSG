@@ -1,0 +1,22 @@
+# Node modules
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Build outputs
+dist/
+build/
+
+# Backend binaries
+backend/main
+backend/*.exe
+
+# Environment variables
+.env
+backend/.env
+frontend/.env
+
+# Go dependencies (if any local)
+vendor/
