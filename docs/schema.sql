@@ -55,26 +55,17 @@ CREATE TABLE master_rincian_belanja (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 4. MANAJEMEN ANGGARAN
-CREATE TABLE anggaran (
+-- 4. MANAJEMEN DETAIL ANGGARAN
+CREATE TABLE detail_anggaran (
     id SERIAL PRIMARY KEY,
-    tahun_anggaran INT NOT NULL,
-    kategori_belanja_id INT NOT NULL REFERENCES kategori_belanja(id) ON DELETE RESTRICT,
-    pagu_awal NUMERIC(15, 2) NOT NULL,
-    sisa_anggaran NUMERIC(15, 2) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE (tahun_anggaran, kategori_belanja_id)
-);
-
-CREATE TABLE histori_pergeseran_anggaran (
-    id SERIAL PRIMARY KEY,
-    anggaran_id INT NOT NULL REFERENCES anggaran(id) ON DELETE CASCADE,
-    actor_id INT NOT NULL REFERENCES users(id),
-    jenis_pergeseran pergeseran_enum NOT NULL,
+    category_id INT NOT NULL REFERENCES kategori_belanja(id) ON DELETE RESTRICT,
+    nama VARCHAR(255) NOT NULL,
     nominal NUMERIC(15, 2) NOT NULL,
-    keterangan_alasan TEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    pptk_id INT NOT NULL REFERENCES users(id),
+    ppkom_id INT REFERENCES users(id),
+    pp_id INT REFERENCES users(id),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 5. TRANSAKSIONAL USULAN
